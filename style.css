@@ -63,8 +63,9 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   min-height: 68px;
-  gap: 24px;
+  gap: 0 16px;
 }
 
 .site-name {
@@ -92,6 +93,23 @@ nav a {
 nav a:hover,
 nav a:focus-visible {
   color: var(--accent);
+}
+
+.site-nav a {
+  padding: 12px 2px 9px;
+  border-bottom: 3px solid transparent;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.site-nav a[aria-current="page"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+
+.section-nav {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
 }
 
 .section {
@@ -276,10 +294,7 @@ h2 {
   }
 
   .header-inner {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 0;
+    min-height: 56px;
   }
 
   nav {

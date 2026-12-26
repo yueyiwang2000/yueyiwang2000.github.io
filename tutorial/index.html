@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tutorial | Yueyi Wang</title>
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      h1 { margin: 0; }
+      label { font-weight: 600; }
+
+      .password-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        max-width: 440px;
+        margin-top: 8px;
+      }
+
+      input, button {
+        padding: 9px 14px;
+        border: 1px solid var(--accent);
+        border-radius: 5px;
+        font: inherit;
+      }
+
+      input {
+        flex: 1 1 14rem;
+        min-width: 0;
+        border-color: var(--muted);
+        color: var(--ink);
+      }
+
+      button {
+        background: var(--accent);
+        color: var(--paper);
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      button:hover { background: #0d3c5e; }
+      button:disabled { opacity: 0.65; cursor: wait; }
+      #message { color: #a12c2c; margin: 8px 0 0; }
+    </style>
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="site-name" href="../index.html">Yueyi Wang</a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="../index.html">Home</a>
+          <a href="index.html" aria-current="page">Tutorial</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container section">
+      <div class="section-heading">
+        <h1>Tutorial</h1>
+        <button id="lock" type="button" hidden>Lock</button>
+      </div>
+      <form id="access" hidden>
+        <label for="password">Tutorial password</label>
+        <div class="password-row">
+          <input id="password" type="password" autocomplete="current-password" required />
+          <button id="unlock" type="submit">Unlock</button>
+        </div>
+      </form>
+      <p id="message" role="alert"></p>
+      <noscript>Enable JavaScript to unlock this tutorial.</noscript>
+      <div id="content" tabindex="-1" hidden></div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <span>© 2026 Yueyi Wang</span>
+      </div>
+    </footer>
+
+    <!-- Regenerate this encrypted HTML fragment with _encrypt.mjs. -->
+    <script id="tutorial-data" type="application/json">{"iterations":600000,"salt":"NqhUniwCUJv+qYDuTNzAdw==","iv":"WzxcKxdDuIGWLjYy","data":"vEYZJI0CdVwFWrX4u6b9LQRSGKuh9H0v88OGXdIKKO7d6yMNwirsIho1gBGIYi2hCg275yARx7tJxMDxvzUir7rt/g318E8vQbNlxR8UZmU3"}</script>
+    <script>
+      const form = document.getElementById("access");
+      const password = document.getElementById("password");
+      const unlock = document.getElementById("unlock");
+      const lock = document.getElementById("lock");
+      const message = document.getElementById("message");
+      const content = document.getElementById("content");
+      const decode = (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0));
+      let session = 0;
+
+      async function decrypt(secret) {
+        const { iterations, salt, iv, data } = JSON.parse(
+          document.getElementById("tutorial-data").textContent
+        );
+        const material = await crypto.subtle.importKey(
+          "raw", new TextEncoder().encode(secret), "PBKDF2", false, ["deriveKey"]
+        );
+        const key = await crypto.subtle.deriveKey(
+          { name: "PBKDF2", hash: "SHA-256", salt: decode(salt), iterations },
+          material, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+        );
+        const bytes = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: decode(iv) }, key, decode(data)
+        );
+        return new TextDecoder().decode(bytes);
+      }
+
+      function resetAccess() {
+        session++;
+        content.replaceChildren();
+        content.hidden = lock.hidden = true;
+        password.value = "";
+        unlock.disabled = false;
+        form.hidden = !window.crypto?.subtle;
+        message.textContent = form.hidden ? "Open this page over HTTPS or localhost." : "";
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (unlock.disabled) return;
+        const current = session;
+        unlock.disabled = true;
+        message.textContent = "";
+        const result = decrypt(password.value);
+        password.value = "";
+        try {
+          const html = await result;
+          if (current !== session) return;
+          content.innerHTML = html;
+          form.hidden = true;
+          content.hidden = lock.hidden = false;
+          content.focus();
+        } catch {
+          if (current !== session) return;
+          message.textContent = "Unable to unlock. Check the password and try again.";
+          password.focus();
+        } finally {
+          if (current === session) unlock.disabled = false;
+        }
+      });
+
+      lock.addEventListener("click", () => {
+        resetAccess();
+        password.focus();
+      });
+      window.addEventListener("pagehide", resetAccess);
+      resetAccess();
+    </script>
+  </body>
+</html>
